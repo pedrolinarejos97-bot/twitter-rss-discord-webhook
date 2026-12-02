@@ -101,6 +101,7 @@ def main():
             continue
         if headline or photos:
             publish(webhook, translate(headline) if headline else "", photos)
+            print(f"Discord accepted post {post_id} with {len(photos)} photos.", flush=True)
         save_cursor(post_id)
 
 
