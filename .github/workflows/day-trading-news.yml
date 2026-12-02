@@ -2,8 +2,13 @@ name: Day Trading News
 
 on:
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/day-trading-news.yml"
+      - "watcher_guru.py"
   schedule:
-    - cron: "2-57/5 * * * *"
+    - cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"
 
 permissions:
   contents: write
@@ -27,8 +32,8 @@ jobs:
           WATCHER_GURU_WEBHOOK: ${{ secrets.WATCHER_GURU_WEBHOOK }}
         run: |
           if [ -z "$WATCHER_GURU_WEBHOOK" ]; then
-            echo "::notice::Set WATCHER_GURU_WEBHOOK to enable publishing."
-            exit 0
+            echo "::error::Set WATCHER_GURU_WEBHOOK to enable publishing."
+            exit 1
           fi
           python watcher_guru.py
       - name: Persist cursor
