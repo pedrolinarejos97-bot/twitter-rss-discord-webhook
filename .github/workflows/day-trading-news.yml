@@ -2,6 +2,10 @@ name: Day Trading News
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [Discord News Bot]
+    types: [completed]
+    branches: [master]
   push:
     branches: [master]
     paths:
@@ -19,9 +23,12 @@ concurrency:
 
 jobs:
   publish:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
