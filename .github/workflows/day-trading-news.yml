@@ -1,0 +1,48 @@
+name: Day Trading News
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "2-57/5 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: day-trading-news
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install 'requests>=2.32,<3' 'beautifulsoup4>=4.12,<5'
+      - name: Publish new posts
+        env:
+          WATCHER_GURU_WEBHOOK: ${{ secrets.WATCHER_GURU_WEBHOOK }}
+        run: |
+          if [ -z "$WATCHER_GURU_WEBHOOK" ]; then
+            echo "::notice::Set WATCHER_GURU_WEBHOOK to enable publishing."
+            exit 0
+          fi
+          python watcher_guru.py
+      - name: Persist cursor
+        if: always() && !cancelled()
+        run: |
+          if [ ! -f watcher-guru-state.json ]; then
+            exit 0
+          fi
+          git add watcher-guru-state.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update Day Trading News cursor [skip ci]"
+          for attempt in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push && exit 0
+          done
+          exit 1
