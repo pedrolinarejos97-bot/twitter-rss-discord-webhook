@@ -2,6 +2,12 @@ name: Discord News Bot
 
 on:
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/discord-news.yml"
+      - ".github/workflows/day-trading-news.yml"
+      - "watcher_guru.py"
   schedule:
     - cron: "*/5 * * * *"
 
@@ -14,6 +20,7 @@ concurrency:
 
 jobs:
   check-news:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -45,3 +52,10 @@ jobs:
           else
             echo "No new relevant news IDs to save."
           fi
+
+  macro-news:
+    if: ${{ !cancelled() }}
+    needs: check-news
+    uses: ./.github/workflows/day-trading-news.yml
+    secrets:
+      WATCHER_GURU_WEBHOOK: ${{ secrets.WATCHER_GURU_WEBHOOK }}
