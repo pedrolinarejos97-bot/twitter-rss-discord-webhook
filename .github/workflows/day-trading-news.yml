@@ -30,12 +30,25 @@ jobs:
       - name: Publish new posts
         env:
           WATCHER_GURU_WEBHOOK: ${{ secrets.WATCHER_GURU_WEBHOOK }}
+          MACRO_PREVIEW: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Send one requested Macro News preview' && github.run_attempt == '1' }}
         run: |
           if [ -z "$WATCHER_GURU_WEBHOOK" ]; then
             echo "::error::Set WATCHER_GURU_WEBHOOK to enable publishing."
             exit 1
           fi
-          python watcher_guru.py
+          if [ "$MACRO_PREVIEW" = true ]; then
+            python - <<'PY'
+          import os
+          import watcher_guru as bot
+
+          posts = bot.fetch_posts()
+          post_id, headline, photos = next(post for post in reversed(posts) if post[1] or post[2])
+          bot.publish(os.environ["WATCHER_GURU_WEBHOOK"], bot.translate(headline) if headline else "", photos)
+          print(f"Discord accepted preview for post {post_id} with {len(photos)} photos.")
+          PY
+          else
+            python watcher_guru.py
+          fi
       - name: Persist cursor
         if: always() && !cancelled()
         run: |
